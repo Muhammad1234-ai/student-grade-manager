@@ -1,4 +1,4 @@
-from flask import Flask, redirect, render_template_string, request, url_for
+from flask import Flask, redirect, render_template_string, request, url_for, jsonify
 
 from grades import calculate_average, get_highest_grade, get_status, is_valid_grade
 
@@ -165,6 +165,11 @@ def index():
 def delete_student(student_id):
     students[:] = [student for student in students if student["id"] != student_id]
     return redirect(url_for("index"))
+
+
+@app.route("/api/students", methods=["GET"])
+def api_students():
+    return jsonify(students)
 
 
 if __name__ == "__main__":
