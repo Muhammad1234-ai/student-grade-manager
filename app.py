@@ -34,6 +34,7 @@ HTML_TEMPLATE = """
         .stat-card { background: #f3f4f6; border-radius: 8px; padding: 0.75rem 1rem; }
         .stat-label { font-size: 0.8rem; color: #6b7280; }
         .stat-value { font-size: 1.4rem; font-weight: 700; color: #111827; }
+        .error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
         form { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: flex-end; }
         label { display: flex; flex-direction: column; font-size: 0.9rem; font-weight: 600; gap: 0.25rem; }
         input { padding: 0.45rem 0.65rem; border: 1px solid #d1d5db; border-radius: 6px; }
@@ -61,14 +62,18 @@ HTML_TEMPLATE = """
         </div>
     </div>
 
+    {% if error %}
+    <div class="error" role="alert">{{ error }}</div>
+    {% endif %}
+
     <form method="post" action="{{ url_for('index') }}">
         <label>
             Student Name
-            <input type="text" name="name" placeholder="e.g. Alice" required>
+            <input type="text" name="name" placeholder="e.g. Alice">
         </label>
         <label>
             Grade
-            <input type="number" name="grade" placeholder="0-100" required>
+            <input type="text" name="grade" placeholder="0-100">
         </label>
         <button type="submit">Add Student</button>
     </form>
@@ -98,14 +103,7 @@ HTML_TEMPLATE = """
 """
 
 
-@app.route("/", methods=["GET", "POST"])
-def index():
-    if request.method == "POST":
-        name = request.form.get("name", "")
-        grade = int(request.form.get("grade", 0))
-        students.append({"name": name, "grade": grade})
-        return redirect(url_for("index"))
-
+def render_page(error=None):
     grades = [student["grade"] for student in students]
     return render_template_string(
         HTML_TEMPLATE,
@@ -113,7 +111,31 @@ def index():
         total_students=get_student_count(students),
         average_grade=calculate_average(grades),
         highest_grade=get_highest_grade(grades),
+        error=error,
     )
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        raw_grade = request.form.get("grade", "").strip()
+
+        if not name:
+            return render_page(error="Student name cannot be empty.")
+
+        try:
+            grade = int(raw_grade)
+        except ValueError:
+            return render_page(error="Grade must be a valid integer between 0 and 100.")
+
+        if grade < 0 or grade > 100:
+            return render_page(error="Grade must be between 0 and 100.")
+
+        students.append({"name": name, "grade": grade})
+        return redirect(url_for("index"))
+
+    return render_page()
 
 
 if __name__ == "__main__":
