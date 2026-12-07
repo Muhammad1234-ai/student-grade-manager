@@ -4,6 +4,23 @@ app = Flask(__name__)
 
 students = []
 
+
+def calculate_average(grades):
+    if not grades:
+        return 0
+    return round(sum(grades) / len(grades), 2)
+
+
+def get_highest_grade(grades):
+    if not grades:
+        return 0
+    return max(grades)
+
+
+def get_student_count(student_list):
+    return len(student_list)
+
+
 HTML_TEMPLATE = """
 <!doctype html>
 <html lang="en">
@@ -13,6 +30,10 @@ HTML_TEMPLATE = """
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
         h1 { color: #111827; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+        .stat-card { background: #f3f4f6; border-radius: 8px; padding: 0.75rem 1rem; }
+        .stat-label { font-size: 0.8rem; color: #6b7280; }
+        .stat-value { font-size: 1.4rem; font-weight: 700; color: #111827; }
         form { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: flex-end; }
         label { display: flex; flex-direction: column; font-size: 0.9rem; font-weight: 600; gap: 0.25rem; }
         input { padding: 0.45rem 0.65rem; border: 1px solid #d1d5db; border-radius: 6px; }
@@ -24,6 +45,22 @@ HTML_TEMPLATE = """
 </head>
 <body>
     <h1>Student Grade Manager</h1>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Registered Students</div>
+            <div class="stat-value">{{ total_students }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Average Grade</div>
+            <div class="stat-value">{{ average_grade }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Highest Grade</div>
+            <div class="stat-value">{{ highest_grade }}</div>
+        </div>
+    </div>
+
     <form method="post" action="{{ url_for('index') }}">
         <label>
             Student Name
@@ -68,7 +105,15 @@ def index():
         grade = int(request.form.get("grade", 0))
         students.append({"name": name, "grade": grade})
         return redirect(url_for("index"))
-    return render_template_string(HTML_TEMPLATE, students=students)
+
+    grades = [student["grade"] for student in students]
+    return render_template_string(
+        HTML_TEMPLATE,
+        students=students,
+        total_students=get_student_count(students),
+        average_grade=calculate_average(grades),
+        highest_grade=get_highest_grade(grades),
+    )
 
 
 if __name__ == "__main__":
